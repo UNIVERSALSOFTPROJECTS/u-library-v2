@@ -68,8 +68,8 @@ const ServerConnection = (() => {
             return typeof conf?.API_BO === "string" && conf.API_BO.trim().length > 0;
         },
         getPublicAssetUrl: (fileKey) => {
-            if (typeof conf?.ASSETS !== "string" || !conf.ASSETS.trim()) throw "ASSETS_MANDATORY";
-            return `${conf.ASSETS.replace(/\/+$/, "")}/${fileKey.replace(/^\/+/, "")}`;
+            if (typeof conf?.ASSETS_DEPOSITS !== "string" || !conf.ASSETS_DEPOSITS.trim()) throw "ASSETS_MANDATORY";
+            return `${conf.ASSETS_DEPOSITS.replace(/\/+$/, "")}/${fileKey.replace(/^\/+/, "")}`;
         },
     }
     const users = {
