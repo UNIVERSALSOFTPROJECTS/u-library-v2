@@ -338,7 +338,7 @@
     if (normalizedClientCode == "XLIV") {
       return isLiveView ? guestURLbetw3XLIVLive : guestURLbetw3XLIV;
     }
-    if(clientCode == "PNBO") {
+    if(clientCode && clientCode == "PNBO") {
       return  guestURLbetw3LJPNBO ;
     }
     return isLiveView ? guestURLbetw3LJ : guestURLbetw3LJLive;
