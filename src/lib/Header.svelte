@@ -178,6 +178,13 @@
         ],
         viewLogoUS: false,
         isGCB: "",
+        // Imágenes en línea arriba de poweredByUS (URLs completas). [] u omitido = no se muestra
+        // footerImgs: [
+        //     "https://assets-xxx.../img1.png",
+        //     "https://assets-xxx.../img2.png",
+        //     "https://assets-xxx.../img3.png",
+        //     "https://assets-xxx.../img4.png",
+        // ],
         // Solo URL principal (sin carpetas). La lib arma platform/idioma|cps/pdf
         // assetsUrl: "https://assets-xxx-client.universalsoft.net/",
         // aditionalTerms: [

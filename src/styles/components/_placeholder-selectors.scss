@@ -1884,6 +1884,20 @@
             text-align: center;
         }
 
+        &__extra-imgs {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+
+            & img {
+                width: 80px;
+                height: auto;
+                object-fit: contain;
+            }
+        }
+
         &__imgs {
             display: flex;
             align-items: center;

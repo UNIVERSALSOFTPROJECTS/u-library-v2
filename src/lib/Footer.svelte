@@ -23,6 +23,8 @@
     let isGCB = configFooter.isGCB || "";
     let aditionalInfo = configFooter.aditionalInfo || "";
     let poweredByUS = configFooter.poweredByUS || false;
+    // Imágenes opcionales en línea (arriba de poweredByUS). Ej: ["https://.../a.png", "https://.../b.png"]
+    let footerImgs = configFooter.footerImgs || [];
     let platform = configFooter.platform;
     let bonus = configFooter.bonus;
     let aditionalTerms = configFooter.aditionalTerms || "";
@@ -166,6 +168,13 @@
                         <img src="https://seal.cgcb.info/1c0246df-1aa7-485a-a24c-21ae5e730000" alt="img-cetificate" loading="lazy">
                     </a>
                 </div>
+            </div>
+            {/if}
+            {#if footerImgs.length != 0}
+            <div class="footer__extra-imgs">
+                {#each footerImgs as img, i}
+                    <img src={img} alt="footer-img-{i + 1}" loading="lazy">
+                {/each}
             </div>
             {/if}
             {#if poweredByUS}
