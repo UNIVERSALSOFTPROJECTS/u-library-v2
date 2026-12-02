@@ -58,6 +58,7 @@
   const guestURLbetw3GWLive="https://sports.jcasino.live/?target=86224&name=betsson3#/?target=betsson3-86224-integration&view=live"
   const guestURLbetw3GW="https://sports.jcasino.live/?target=86224&name=betsson3#/?target=betsson3-86224-integration&view=prematch"
   const guestURLbetw3LJ = "https://sports2.sw3data.com/?target=86224&name=betsamerica#/live_ecuabets/?target=betsamerica-86224-integration&token=123456789"
+  const guestURLbetw3LJPNBO = "https://biahosted.online/altenar_login.html?v=20260422-streaming-login-guard-inline&platformId=6b0dbfc2c573936bd243b7df&platformUrl=https%3A%2F%2Fplaynova_online_bob.club&url=playnova_online.club_bob#/overview"
   const guestURLbetw3LJLive ="https://sports2.sw3data.com/?target=86224&name=betsamerica#/?target=betsamerica-86224-integration&token=123456789"
   const guestURLbetw3PRLS = "https://sports.jcasino.live/?target=86224&name=parleysport#/?target=parleysport-86224-integration&token=123456789";
   const guestURLbetw3 = "https://sports2.sw3data.com/?target=86224&name=win365us#/?target=win365us-86224-integration&token=123456789";
@@ -337,7 +338,9 @@
     if (normalizedClientCode == "XLIV") {
       return isLiveView ? guestURLbetw3XLIVLive : guestURLbetw3XLIV;
     }
-
+    if(clientCode == "PNBO") {
+      return  guestURLbetw3LJPNBO ;
+    }
     return isLiveView ? guestURLbetw3LJ : guestURLbetw3LJLive;
   };
   
