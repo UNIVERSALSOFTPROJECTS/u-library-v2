@@ -175,6 +175,12 @@
 
     movements = betsAll[type] ? movements.filter(betsAll[type]) : movements;
 
+    // Ocultar wins/premios con monto 0 (no aportan al usuario y ensucian el historial)
+    movements = movements.filter(
+      (m) =>
+        !(/-WIN-|PREMIO/.test(m.tipo_operacion) && Number(m.monto) === 0),
+    );
+
     movements.map((m) => {
       m.hora_reg_timezone = moment(m.lfecha * 1000)
         .tz(timezone)
