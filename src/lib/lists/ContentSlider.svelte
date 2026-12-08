@@ -6,7 +6,7 @@
     export let onOpenGame; // Función para abrir juegos
     export let t;
     export let assetsBaseUrl;
-    export let clientFolder;
+    export let clientFolder = "";
 
     const imageFolders = {
         provider: "ProvidersTop",
