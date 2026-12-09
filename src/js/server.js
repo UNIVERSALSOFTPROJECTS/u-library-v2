@@ -57,7 +57,7 @@ const ServerConnection = (() => {
             return axios.post(`${conf.API_KS}/uploads/presigned-url`,params,{ headers });
         },
         getPayMethods: async (userToken) => {
-            let url = "https://srv-prod.usoft-api88.net/game-api-nd/paymethods/" + userToken;
+            let url = "https://srv-prod.usoft-api88.net/lobby-bff/integrations/wallet/paymethods/" + userToken;
             return await axios.get(url, { headers });
         },
         getPayLink: async (token, amount, type) => {

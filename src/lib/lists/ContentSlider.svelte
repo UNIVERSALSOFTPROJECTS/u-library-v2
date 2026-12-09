@@ -5,21 +5,32 @@
     export let active_view; // Función para abrir categorías
     export let onOpenGame; // Función para abrir juegos
     export let t;
+    export let assetsBaseUrl;
+    export let clientFolder = "";
 
-    // Función para obtener la ruta de la imagen según el tipo
+    const imageFolders = {
+        provider: "ProvidersTop",
+        category: "CategoryTops",
+        game: "GamesTop"
+    };
+
     function getImagePath(item) {
-        switch(item.ref) {
-            case 'provider':
-                return `https://assets-8374-generic.universalsoft.net/generic_imgs/providers/top/${item.name}.webp`;
-            case 'category':
-                // Ajusta la ruta según tu estructura de assets
-                return `https://assets-8374-generic.universalsoft.net/generic_imgs/category/top/${item.name}.webp`;
-            case 'game':
-                // Ajusta la ruta según tu estructura de assets
-                return `https://assets-8374-generic.universalsoft.net/generic_imgs/games/top/${item.name}.webp`;
-            default:
-                return '';
+        const folder = imageFolders[item.ref];
+        if (!folder) return "";
+
+        if (typeof assetsBaseUrl !== "string" || assetsBaseUrl.trim() === "") {
+            throw new Error("ContentSlider requires a non-empty assetsBaseUrl prop.");
         }
+
+        if (typeof clientFolder !== "string") {
+            throw new Error("ContentSlider requires a clientFolder string prop.");
+        }
+
+        const baseUrl = assetsBaseUrl.trim().replace(/\/+$/, "");
+        const normalizedClientFolder = clientFolder.trim().replace(/^\/+|\/+$/g, "");
+        const clientPath = normalizedClientFolder ? `/${normalizedClientFolder}` : "";
+
+        return `${baseUrl}${clientPath}/${folder}/${item.name}.webp`;
     }
 
     // Función para manejar el click según el tipo
