@@ -1,5 +1,6 @@
 import axios from "axios"
 import { normalizeGuestSportbookResponse } from "./guestSportbookUrl.js"
+import { getOnlineBffBase, getGameLaunchBase, routeGameLaunchUrl } from "./gameLaunchRoutes.js"
 
 let conf;
 let headers = {};
@@ -57,7 +58,7 @@ const ServerConnection = (() => {
             return axios.post(`${conf.API_KS}/uploads/presigned-url`,params,{ headers });
         },
         getPayMethods: async (userToken) => {
-            let url = "https://srv-prod.usoft-api88.net/lobby-bff/integrations/wallet/paymethods/" + userToken;
+            let url = `${getOnlineBffBase(conf)}/integrations/wallet/paymethods/${encodeURIComponent(userToken)}`;
             return await axios.get(url, { headers });
         },
         getPayLink: async (token, amount, type) => {
@@ -176,17 +177,23 @@ const ServerConnection = (() => {
             let mode = game.provider === "gr" || game.provider === "ptp" ? modeGame : game.mode;
             let isMultipleView = type_view === "multiple" ? "&game_multiple=true" : "";
             let queryUrl = game.provider === "pg" ? "&r=url" : "";
-            let url = `${gameapi_url}/launch?gameid=${game.gameid}&p=${game.provider}${queryUrl}&b=${game.brand}&m=${mode}&sessionid=${usertoken}${isMultipleView}`;
+            let url = `${getGameLaunchBase(conf, game, gameapi_url)}/launch?gameid=${game.gameid}&p=${game.provider}${queryUrl}&b=${game.brand}&m=${mode}&sessionid=${usertoken}${isMultipleView}`;
             let response = await axios.get(url, { headers });
             return response.data;
         },
         getURLDemo: async (url) => {
-            const response = await axios.get(url, { headers });
+            const response = await axios.get(routeGameLaunchUrl(conf, url), { headers });
             return response.data;
         },
         getURL: async (url) => {
-            console.log("sending to api ", url, headers);
-            const response = await axios.get(url, { headers });
+            const response = await axios.get(routeGameLaunchUrl(conf, url), { headers });
+            return response.data;
+        },
+        openLegacyAltenarGuest: async (gameId, page = "") => {
+            const params = new URLSearchParams({ gameid: gameId, p: "ank", b: "ANAAAAAA", m: "md", t: "123456789", r: "r" });
+            if (page === "live") params.set("section", "live");
+            params.append("r", "url");
+            const response = await axios.get(`${getOnlineBffBase(conf)}/integrations/games/altenar/guest-launch?${params}`, { headers });
             return response.data;
         },
         openGuestSportbook: async (payload = {}) => {
@@ -198,7 +205,7 @@ const ServerConnection = (() => {
                 mode: payload.mode,
                 device: payload.device,
             };
-            const response = await axios.post(`${conf.API_KS}/sportbook/guest-launch`, request, { headers });
+            const response = await axios.post(`${getOnlineBffBase(conf)}/sportbook/guest-launch`, request, { headers });
             return normalizeGuestSportbookResponse(response.data);
         },
         getSportbookConfig: async (payload = {}) => {
@@ -217,12 +224,12 @@ const ServerConnection = (() => {
                 sport_view: payload.sportView || "sport",
                 lang: payload.lang || "es",
             });
-            const response = await axios.get(`${gameapi_url}/sportbook/launch?${params.toString()}`, { headers });
+            const response = await axios.get(`${getGameLaunchBase(conf)}/sportbook/launch?${params.toString()}`, { headers });
             return response.data;
         },
         openCmsWagerGame: async (sessionToken, gameId, mode) => {
             const response = await axios.get(
-                `${conf.GAMEAPI_URL}/launch?gameid=${gameId}&p=cmsw&b=CMSWager&m=${mode}&sessionid=${sessionToken}&r=url&sport_view=sport&lang=es`,
+                `${getGameLaunchBase(conf)}/launch?gameid=${gameId}&p=cmsw&b=CMSWager&m=${mode}&sessionid=${sessionToken}&r=url&sport_view=sport&lang=es`,
                 { headers }
             );
             return response.data;
@@ -265,7 +272,7 @@ const ServerConnection = (() => {
             return response.data;
         },
         getGamesTypeSlot: () => {
-            let url = `${conf.API_GAMES_NODE}/lobby/gameTypesByClient?cat=slot&type=wb&client=${conf.CLIENT_ID}`;
+            let url = `${getOnlineBffBase(conf)}/integrations/games/types?cat=slot&type=wb&client=${conf.CLIENT_ID}`;
             return axios.get(url, { headers });
         }
         ,
@@ -451,7 +458,7 @@ const ServerConnection = (() => {
             return axios.post(conf.API + "/api/casino/forgotPassword", payload_)
         },
         generateSignatureToOrderPayIn:async (payload,usertoken_nc) => {
-            return await axios.post(conf.API_WALLET + "/webhooks/payment/nxpay/signature", payload,{
+            return await axios.post(getOnlineBffBase(conf) + "/integrations/wallet/nxpay/signature", payload,{
                                                 headers: {
                                                 "Content-Type": "application/json;charset=UTF-8",
                                                 "x-token": usertoken_nc,
@@ -465,7 +472,7 @@ const ServerConnection = (() => {
     const u_game = {
         gameURLTest: async (game, usertoken) => {
             // Construir la URL básica
-            let url = `${conf.GAMEAPI_URL}/launch?gameid=${game.id}&m=wb&p=${game.provider}&sessionid=${usertoken}`;
+            let url = `${getGameLaunchBase(conf, game)}/launch?gameid=${game.id}&m=wb&p=${game.provider}&sessionid=${usertoken}`;
 
             // Agregar el parámetro &view=ESPORTS-HUB si game.provider es igual a "pnc"
             if (game.provider === "pnc") {

@@ -20,8 +20,6 @@
   let sportbookGameUrl = "";
 
   const gameId = "67000_ank";
-  const GUEST_URL =
-    "https://srv-prod.usoft-api88.net/game-api-jv/api/anakatech/opengame";
 
   onMount(() => {
     console.log("lang", lang);
@@ -62,8 +60,7 @@
         const data = await backend.game.getURL(url + "&r=url");
         url = data.url;
       } else {
-        url = ut.getGameURLAltenar(GUEST_URL, gameId, "123456789", lang, options?.page);
-        const data = await backend.game.getURL(url + "&r=url");
+        const data = await backend.game.openLegacyAltenarGuest(gameId, options?.page);
         url = data.url;
       }
       console.log("url => ", url);

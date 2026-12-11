@@ -123,7 +123,6 @@
         ],
         agentCodeType: "nameAfiliated", //para el codigo agiiado de manera directa
         isCodeAgentSwitch: true, //para el codigo agiiado de manera directa
-        // preRegister:false, //por defecto esta comentado, solo descomentar en caso falle el proveedor de sms
         // Solo URL principal (sin carpetas). La lib arma platform/idioma/pdf
         // assetsUrl: "https://assets-xxx-client.universalsoft.net/",
     };

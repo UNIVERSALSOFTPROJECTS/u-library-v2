@@ -23,7 +23,6 @@
     let countries = configSignup.countries;
     let currencies = configSignup.currencies;
     let agentCodeType = configSignup.agentCodeType || 'codeAgent';
-    let preRegister = configSignup.preRegister == undefined?true:false;//solo si falla el proveedor de sms
     let isCodeAgentSwitch = configSignup.isCodeAgentSwitch || false;
     let isMultipleCurrencies = configSignup.isMultipleCurrencies || false;
     let isCheckedAfiliated = isCodeAgentSwitch;
@@ -113,9 +112,9 @@
         typeSignup === "codeAgent" && !codeAgent || typeSignup === "selectCurrency" && !codeAgent) return onError(t("msg.allObligatory"));
         try {
             loadSms = true;
-            let {data} = await ServerConnection.users.preRegister(username.trim(), email, country+phone, platform,channel, orgMultiCurrency);
+            await ServerConnection.users.preRegister(username.trim(), email, country+phone, platform,channel, orgMultiCurrency);
             if (typeSignup === "selectCurrency") currencyLocked = true;
-            preRegister ? counterResendSms() : smscode = data.code_verify;
+            counterResendSms();
         } catch (error) {
             if(error.response.data.message == 'El telefono ya existe') error = t("msg.phoneExist");
             else if(error.response.data.message == 'PHONE_FORMAT_FAILED') error = t("msg.phoneFormat");
@@ -147,12 +146,8 @@
             if (!emailvalid) return onError(t("msg.emailInvalid"));
         }
         if (password.length < 5) return onError(t("msg.passwordMin5"));
-        if(!smscode && preRegister){
+        if(!smscode){
             return onError(t("msg.codeVerification"));
-        }else if(!preRegister){
-            loadSignup = true;
-            await preRegisterClick();
-            loadSignup = false;
         }
         if(!term_conditions) return onError(t("msg.acceptTandC"));
         if (!codeAgent) { 
@@ -268,7 +263,6 @@
     {#if isMultipleCurrencies}
         <p class="signup__text--hint">{t("signup.phoneHint")}</p>
     {/if}
-    {#if preRegister} 
     <b>{t("signup.verification")}</b>
     <div class="signup__sms">
         <button type="button" class="btn validsms" on:click={preRegisterClick} disabled={loadSms}>
@@ -284,7 +278,6 @@
         </button>
         <input type="number" class="ipt" min="0" placeholder={t("signup.code")} autocomplete="off" bind:value={smscode} on:input={inputJustNumbers}>
     </div>
-    {/if}
     <div class="signup__conditions">   
         <input type="checkbox" id="chk_conditions" bind:checked={term_conditions}/>
         <label for="chk_conditions"></label> 
