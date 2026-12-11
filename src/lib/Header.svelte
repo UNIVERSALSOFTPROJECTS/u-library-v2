@@ -711,6 +711,7 @@
             
             <Profile
                 bind:platform
+                assetsBaseUrl={assetsUrl}
                 {configProfile}
                 activePromotions
                 {onOpenWithdrawal}

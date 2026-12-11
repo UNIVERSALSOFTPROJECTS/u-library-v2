@@ -9,7 +9,7 @@
   import ChangePassword from "../profile/ChangePassword.svelte";
   import Movements from "../profile/Movements.svelte";
 
-  export let platform;
+  export let assetsBaseUrl;
   export let user;
   export let onError;
   export let onOk;
@@ -127,7 +127,7 @@
         <div class="profile__header">
           <img
             class="profile__img"
-            src="https://assets-usoft.universalsoft.net/{platform}/icon1.png"
+            src="{assetsBaseUrl}icon1.png"
             alt="icon-user"
           />
           <div>
