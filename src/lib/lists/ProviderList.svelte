@@ -1,5 +1,5 @@
 <script>
-    import { assetsProvidersTop } from "../../js/utils/assetsUtils";
+    export let assetsProvidersTop;
     export let onOpenProviders;
     export let topProviders;
     export let t;
