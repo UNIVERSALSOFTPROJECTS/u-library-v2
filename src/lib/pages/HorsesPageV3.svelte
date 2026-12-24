@@ -29,6 +29,7 @@
                 let theme = "shopretail";
                 if (host.includes("deportetotal")) theme = "deportetotal";
                 else if (host.includes("latinsport21")) theme = "latinsport21_r";
+                else if (host.includes("derbygo")) theme = "derbygo";
                 iframeUrl = response.url + `&theme=${theme}`;
                 if (visualCurrency) iframeUrl += `&visualCurrency=${visualCurrency}`;
                 if (hiddenBetTicket) iframeUrl += '&hiddenBetTicket=true';
