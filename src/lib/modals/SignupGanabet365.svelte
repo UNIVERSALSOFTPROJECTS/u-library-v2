@@ -54,6 +54,7 @@
     let term_conditions;
     let currency;
     let channel = "sms"; // Ganabet365: solo verificación por SMS
+    let sentChannel; // canal por el que el backend confirma que envió el código
     // Solo la URL principal viene del proyecto; carpetas platform/idioma/pdf igual que antes
     let route = detectIdiomPage(t("idiom"));
     let routePDF = assetsPDF(configSignup.assetsUrl, platform, route);
@@ -125,8 +126,10 @@
         typeSignup === "codeAgent" && !codeAgent || typeSignup === "selectCurrency" && !codeAgent) return onError(t("msg.allObligatory"));
         try {
             loadSms = true;
+            sentChannel = undefined;
             let {data} = await ServerConnection.users.preRegister(username.trim(), email, country+phone, platform,channel, orgMultiCurrency);
             if (typeSignup === "selectCurrency") currencyLocked = true;
+            sentChannel = data.channel;
             preRegister ? counterResendSms() : smscode = data.code_verify;
         } catch (error) {
             if(error.response.data.message == 'El telefono ya existe') error = t("msg.phoneExist");
@@ -346,6 +349,9 @@
             </button>
             <input type="number" class="ipt" min="0" placeholder={t("signup.code")} autocomplete="off" bind:value={smscode} on:input={inputJustNumbers}>
         </div>
+        {#if sentChannel === "email" || sentChannel === "sms"}
+            <p class="ganabet365-signup__hint" role="status">{t(sentChannel === "sms" ? "signup.codeSentSms" : "signup.codeSentEmail")}</p>
+        {/if}
     </div>
     {/if}
 
