@@ -240,7 +240,7 @@
                             </select>
                         {/if}
                         {#if typeView != "R4"}
-                        <input type="text" inputmode="numeric" class="ipt" bind:value={infoAccount.numero_cta} on:input={inputAccountBank}>
+                        <input type="text" class="ipt" bind:value={infoAccount.numero_cta}>
                         {/if}
                         {#if infoAccount.banco == "YAPE" || infoAccount.banco == "PLIN" || typeView === "R4"}
                             <!--  -->
