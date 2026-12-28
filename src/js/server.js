@@ -488,10 +488,35 @@ const ServerConnection = (() => {
 
     }
 
+    const bannerRequests = new Map();
+
+    const buildBannersHeaders = (config) => {
+        const c = config || conf || {};
+        const shouldSendTenantHeader = c["x-tenant"] && c.platform !== "DemoPlatform";
+        return {
+            "Content-Type": "application/json;charset=UTF-8",
+            "site-id": c.SITE_ID,
+            "clientAuth": c.CLIENT_AUTH,
+            "client": c.CLIENT_CODE,
+            ...(shouldSendTenantHeader ? { "X-Tenant": c["x-tenant"] } : {}),
+            "Accept": "*",
+        };
+    };
+
     const banners = {
-        getBanners: async (conf) => {
-            const response = await axios.get(`${conf.API_KS}/banners`, { headers });
-            return response.data;
+        // Un único GET /banners en vuelo por tenant; los headers se derivan del conf recibido
+        // para no mezclar clientes aunque dos marcas compartan el bundle.
+        getBanners: async (config, { force = false } = {}) => {
+            const c = config || conf;
+            if (!c?.API_KS) return { data: [] };
+            const key = `${c.API_KS}|${c.SITE_ID || ""}|${c.CLIENT_CODE || ""}`;
+            if (!force && bannerRequests.has(key)) return bannerRequests.get(key);
+            const request = axios
+                .get(`${c.API_KS}/banners`, { headers: buildBannersHeaders(c) })
+                .then((response) => response.data)
+                .finally(() => bannerRequests.delete(key));
+            bannerRequests.set(key, request);
+            return request;
         }
     }
     /* */

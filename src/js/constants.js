@@ -1,68 +1,63 @@
-import moment from 'moment'; // Importa moment si lo usarás en este archivo
+import moment from "moment";
+import { normalizeBanners } from "./bannersNormalizer";
 
-
-// Exporta la función shouldShowBanner para que pueda ser utilizada en otros componentes
+/** Compatibilidad: una fecha vacía o inválida no descarta el banner. */
 export function shouldShowBanner(banner) {
-    const currentTime = moment(); // Fecha y hora actual
-    // Si tiene fecha de inicio, verifica si ya ha pasado
-    if (banner.startTime) {
-        const startTime = moment(banner.startTime);
-        if (currentTime.isBefore(startTime)) {
-            return false; // No mostrar si aún no ha comenzado
-        }
-    }
-    // Si tiene fecha de finalización, verifica si ya ha pasado
-    if (banner.endTime) {
-        const endTime = moment(banner.endTime);
-        if (currentTime.isAfter(endTime)) {
-            return false;
-        }
-    }
-    return true;
+  if (!banner) return false;
+  const currentTime = moment();
+  if (banner.startTime) {
+    const startTime = moment(banner.startTime);
+    if (startTime.isValid() && currentTime.isBefore(startTime)) return false;
+  }
+  if (banner.endTime) {
+    const endTime = moment(banner.endTime);
+    if (endTime.isValid() && currentTime.isAfter(endTime)) return false;
+  }
+  return true;
 }
 
-export function calculateIntervals(carrusels) {
-    const intervalBanner = {};
-    const now = new Date();
-
-    carrusels.data.forEach((banner, index) => {
-        banner.items.forEach((item) => {
-
-            const start = new Date(item.startTime);
-            const end   = new Date(item.endTime);
-
-            const isActive = now >= start && now <= end;
-
-            if (isActive && item.timeInterval) {
-                if (!intervalBanner[index]) intervalBanner[index] = [];
-                intervalBanner[index].push(item.timeInterval * 1000);
-            }
-        });
-    });
-
-    return intervalBanner;
+/**
+ * Intervalos alineados con los slides renderizados (normalizeBanners).
+ * Devuelve un array de ms indexado igual que `banners` en BannersBO.
+ */
+export function calculateIntervals(carrusels, options = {}) {
+  return normalizeBanners(carrusels, options).map((slide) => slide.intervalMs);
 }
 
-// USE THIS FUNCTION FOR CARRUSELS
-export function startAutoplay(index, swiperInstances, intervalBanner) {
-    const swiper = swiperInstances[index];
-    const timers = intervalBanner[index] || [];
+/**
+ * Autoplay con un único timer rastreado, usando el intervalo del slide activo.
+ * Devuelve una función de limpieza para invocar en onDestroy.
+ */
+export function startAutoplay(index, swiperInstances, intervals) {
+  const swiperElement = Array.isArray(swiperInstances)
+    ? swiperInstances[index]
+    : swiperInstances;
+  const timers = Array.isArray(intervals) ? intervals : [];
+  if (!swiperElement || timers.length < 2) return () => {};
 
-    if (!swiper || timers.length === 0) return;
+  let timer = null;
+  let stopped = false;
+  let initAttempts = 0;
 
-    let currentBannerIndex = 0;
-    function autoplayLoop() {
-        const realIndex = swiper.swiper?.realIndex;
-        const delay = timers[realIndex];
-
-        setTimeout(() => {
-            swiper?.swiper?.slideNext();
-            
-            // currentBannerIndex = (currentBannerIndex + 1) % timers.length;
-            autoplayLoop();
-
-        }, delay);
+  const step = () => {
+    if (stopped) return;
+    const swiper = swiperElement.swiper;
+    if (!swiper || swiper.destroyed) {
+      // <swiper-container> inicializa su instancia de forma asíncrona.
+      if (++initAttempts <= 30) timer = setTimeout(step, 100);
+      return;
     }
-    autoplayLoop();
-    
+    const delay = Number(timers[swiper.realIndex ?? 0]) || 10000;
+    timer = setTimeout(() => {
+      if (stopped) return;
+      swiper.slideNext();
+      step();
+    }, delay);
+  };
+
+  step();
+  return () => {
+    stopped = true;
+    if (timer) clearTimeout(timer);
+  };
 }

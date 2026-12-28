@@ -1,134 +1,233 @@
 <script>
-  import {register} from 'swiper/element/bundle';
-  //import { detectSubdomain } from "../js/utils/formatUtils";
-  import {shouldShowBanner,calculateIntervals,startAutoplay} from "../js/constants";
-  import ServerConnection from '../js/server';
-  import { onMount,tick } from "svelte";
+  import { register } from "swiper/element/bundle";
+  import { onMount, onDestroy, tick } from "svelte";
+  import { startAutoplay } from "../js/constants";
+  import { normalizeBannerPage } from "../js/bannerPlacements";
+  import {
+    normalizeBanners,
+    buildSlideSrc,
+    isVideoSrc,
+  } from "../js/bannersNormalizer";
+  import {
+    bannersState,
+    getBannersCacheKey,
+    getCachedBannersResponse,
+    loadBanners,
+  } from "../js/stores/banners";
 
   export let onCategoryChange;
-  export let currentCategory = 'home';
-  export let section = '';
+  export let onOpenProviders;
+  export let onOpenGameById;
+  export let currentCategory = "";
+  export let page = "";
+  export let active_view = "";
+  export let section = "top_full";
+  export let language = "";
   export let conf;
   export let assetsBanners;
+  export let showEmpty = false;
 
-  let banners = [];
+  const MOBILE_BREAKPOINT = 1023;
+  let isMobile = typeof window !== "undefined" && window.innerWidth <= MOBILE_BREAKPOINT;
   let swiperInstance = [];
-  let intervalBanner = {};
-  let bannersLoading = true;
-  let isMobile = window.innerWidth <= 768;
-  let response;
+  let failedSrcs = new Set();
+  let stopAutoplay = null;
+  let autoplayToken = 0;
+  let loadedConf = null;
 
-  async function loadBanners() {
-    try {
-      if(!conf){
-      console.log("no se encontro ningun conf");
+  $: cacheKey = getBannersCacheKey(conf);
+  $: bannerEntry = $bannersState.byKey[cacheKey] || {};
+  // Si el componente se monta después del fetch, reutiliza la respuesta cacheada al instante.
+  $: response = bannerEntry.response ?? (conf ? getCachedBannersResponse(conf) : null);
+  $: activePage = page || currentCategory || active_view || "home";
+  $: resolvedAssets = assetsBanners ?? conf?.ASSETS?.client ?? conf?.ASSETS ?? "";
+
+  $: slides = normalizeBanners(response, {
+    page: activePage,
+    section,
+    device: isMobile ? "Mobile" : "Desktop",
+    language: language || conf?.language || "",
+  });
+
+  $: displaySlides = slides
+    .map((slide) => ({
+      ...slide,
+      displaySrc: buildSlideSrc(slide.imgUrl, resolvedAssets),
+    }))
+    .filter((slide) => slide.displaySrc && !failedSrcs.has(slide.displaySrc));
+
+  // Un único fetch por tenant, sin importar cuántos verticales monten BannersBO.
+  $: if (conf && conf !== loadedConf) {
+    loadedConf = conf;
+    loadBanners(conf);
+  }
+
+  function scheduleAutoplay(slidesToShow, swiperEl) {
+    if (stopAutoplay) {
+      stopAutoplay();
+      stopAutoplay = null;
+    }
+    const token = ++autoplayToken;
+    if (!slidesToShow.length || !swiperEl) return;
+    tick().then(() => {
+      if (token !== autoplayToken || !swiperInstance[0]) return;
+      stopAutoplay = startAutoplay(
+        0,
+        swiperInstance,
+        slidesToShow.map((slide) => slide.intervalMs),
+      );
+    });
+  }
+
+  // Depende tanto de los slides como de la instancia de Swiper para arrancar en el primer render.
+  $: scheduleAutoplay(displaySlides, swiperInstance[0]);
+
+  function markFailed(src) {
+    if (!src || failedSrcs.has(src)) return;
+    failedSrcs = new Set([...failedSrcs, src]);
+  }
+
+  const handleResize = () => {
+    const nowMobile = window.innerWidth <= MOBILE_BREAKPOINT;
+    if (nowMobile !== isMobile) isMobile = nowMobile;
+  };
+
+  function handleBannerClick(banner) {
+    const action = banner.action || { type: "none", target: null };
+    switch (action.type) {
+      case "category": {
+        // Se despacha el valor original del eventClick para no alterar redirecciones
+        // especiales (p. ej. onCategoryChange('crash_Aviatrix')) que ya funcionaban.
+        const destination = action.rawTarget || action.target;
+        if (destination && typeof onCategoryChange === "function") {
+          onCategoryChange(destination);
+        }
+        break;
       }
-      response = await ServerConnection.banners.getBanners(conf);
-      
-      banners = response.data.filter((b) => 
-        b.status == 1 && b.device == (isMobile? "Mobile":"Desktop") && 
-        b.category?.toLowerCase() === currentCategory.toLowerCase() &&
-        b.section?.toLowerCase() === section.toLowerCase()
-      ) 
-      .flatMap((b)=> b.items)
-      .filter((item)=> item.status == 1)
-      .sort((a, b) => a.orderView - b.orderView);
-    }catch(err){
-      console.error("ERROR DE BANNER", err); 
-      banners = [];
-    }finally{
-      bannersLoading = false;
+      case "externalUrl": {
+        const url = String(banner.externalUrl || "").trim();
+        if (/^https?:\/\//i.test(url)) {
+          window.open(url, "_blank", "noopener,noreferrer");
+        } else {
+          console.warn("[BannersBO] URL externa inválida:", url);
+        }
+        break;
+      }
+      case "brand": {
+        const brand = String(banner.brandName || "").trim();
+        const view = normalizeBannerPage(banner.customCategory || action.target);
+        if (typeof onOpenProviders === "function") {
+          onOpenProviders({ code: brand, name: brand }, view || "");
+        } else if (view && typeof onCategoryChange === "function") {
+          onCategoryChange(view);
+        }
+        break;
+      }
+      case "game":
+        // openGame queda pendiente de definición del contrato gameId -> game.
+        if (typeof onOpenGameById === "function") {
+          onOpenGameById(banner.gameId, banner);
+        } else {
+          console.warn("[BannersBO] openGame aún no configurado:", banner.gameId);
+        }
+        break;
+      default:
+        break;
     }
   }
 
-  onMount (async()=>{
+  onMount(() => {
     register();
-    await loadBanners();
+    window.addEventListener("resize", handleResize);
+  });
 
-    window.addEventListener("resize", async()=>{
-      const nowMobile = window.innerWidth <= 768;
-      if(nowMobile !== isMobile){
-        isMobile = nowMobile;
-        await loadBanners();
-      }
-    })
-    await tick();
-    
-    intervalBanner = calculateIntervals(response);
-    startAutoplay(0, swiperInstance, intervalBanner);
-  })
+  onDestroy(() => {
+    autoplayToken++;
+    if (stopAutoplay) stopAutoplay();
+    if (typeof window !== "undefined") {
+      window.removeEventListener("resize", handleResize);
+    }
+  });
 </script>
 
 <div class="banners">
-  {#if banners.length === 0}
+  {#if showEmpty && displaySlides.length === 0}
     <p>No hay banners disponibles</p>
-  {:else}
+  {:else if displaySlides.length > 0}
     <swiper-container
       class="u-carousel swiper-container__banners"
       bind:this={swiperInstance[0]}
       slides-per-view="1"
-      loop="true"
+      loop={displaySlides.length > 1 ? "true" : "false"}
       speed="1500"
-      effect = "fade"
+      effect="fade"
     >
-      {#each banners as banner}
-        {#if shouldShowBanner(banner)}
-          <swiper-slide>
-            <button class="no-btn" on:click={() =>onCategoryChange(banner.eventClick.match(/'([^']+)'/)[1].toLowerCase())} >
-            {#if banner.imgUrl.endsWith(".mp4") || banner.imgUrl.endsWith(".webm")}
-              <video autoplay muted loop>
-                <source src="{assetsBanners}{banner.imgUrl}" type="video/mp4"/>
-                Your browser does not support the video tag.
+      {#each displaySlides as banner, index (banner.displaySrc + "_" + (banner.orderView ?? 0) + "_" + index)}
+        <swiper-slide>
+          <button
+            class="no-btn"
+            type="button"
+            aria-label={banner.title || "Banner"}
+            on:click={() => handleBannerClick(banner)}
+          >
+            {#if isVideoSrc(banner.displaySrc)}
+              <video
+                autoplay
+                muted
+                loop
+                playsinline
+                on:error={() => markFailed(banner.displaySrc)}
+              >
+                <source
+                  src={banner.displaySrc}
+                  type="video/mp4"
+                  on:error={() => markFailed(banner.displaySrc)}
+                />
               </video>
             {:else}
               <img
-                src="{assetsBanners}{banner.imgUrl}"
-                alt="banner"
+                src={banner.displaySrc}
+                alt={banner.title || "Banner"}
                 loading="lazy"
+                on:error={() => markFailed(banner.displaySrc)}
               />
             {/if}
-            </button>
-          </swiper-slide>
-          {/if}
+          </button>
+        </swiper-slide>
       {/each}
     </swiper-container>
   {/if}
 </div>
 
 <style>
-  .banners{
+  .banners {
     width: 100%;
     /* height: 55.67vw; */
   }
   .u-carousel {
-   width: 100%;
-   position: relative;
-   overflow: hidden;
-   z-index: 0;
-   display: block;
-   perspective: inherit;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    z-index: 0;
+    display: block;
+    perspective: inherit;
+    padding: 0;
   }
   .no-btn {
     margin: 0;
     padding: 0;
     border: none;
     width: 100%;
+    cursor: pointer;
   }
   .u-carousel::after {
     content: "";
     position: absolute;
-    /* box-shadow: 0px 40px 90px 120px #282828; */
     height: 0;
     width: 100%;
     bottom: 62px;
     z-index: 1;
   }
-  .u-carousel {
-    padding: 0;
-  }
-  /* .u-carousel::after {
-    box-shadow: 0 70px 40px 50px #2a1639;
-  } */
   @media only screen and (min-width: 1024px) {
     .u-carousel {
       margin-bottom: -20vw;
@@ -136,10 +235,9 @@
     }
   }
   @media only screen and (max-width: 768px) {
-    .banners{
+    .banners {
       width: 100%;
       height: auto;
     }
   }
-
 </style>
