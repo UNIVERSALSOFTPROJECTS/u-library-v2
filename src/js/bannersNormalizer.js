@@ -1,4 +1,4 @@
-import { normalizeBannerPage } from "./bannerPlacements.js";
+import { BANNER_PLACEMENT_SET, normalizeBannerPage } from "./bannerPlacements.js";
 
 const MIN_INTERVAL_SEC = 1;
 const MAX_INTERVAL_SEC = 60;
@@ -50,9 +50,27 @@ export function parseEventClick(eventClick) {
       return { type: "brand", target: null, rawTarget: null };
     case "opengame":
       return { type: "game", target: null, rawTarget: null };
+    case "none":
+      return none;
     default:
       return none;
   }
+}
+
+/**
+ * Vertical donde debe mostrarse el banner adicionalmente a Home.
+ * - onCategoryChange('<vertical>'): su propio destino.
+ * - openExternalUrl / openBrand: la vertical elegida en `customCategory`.
+ * - none / openGame / destinos fuera de las 5 verticales: solo Home.
+ */
+function resolvePlacementPage(action, customCategory) {
+  const page =
+    action.type === "category"
+      ? action.target
+      : action.type === "brand" || action.type === "externalUrl"
+        ? normalizeBannerPage(customCategory)
+        : null;
+  return BANNER_PLACEMENT_SET.has(page) ? page : null;
 }
 
 function isActiveStatus(value) {
@@ -72,10 +90,11 @@ function matchesValue(expected, actual) {
  *
  * Regla de ubicación acordada:
  * - `home` muestra TODOS los banners válidos, cualquiera sea su `eventClick`.
- * - Cada vertical (slot, slotlive, crash, scratch, virtual, ...) muestra únicamente
- *   los banners cuyo `eventClick` es `onCategoryChange('<esa página>')`.
- * - Las acciones sin destino de página (openExternalUrl, openBrand, openGame) solo
- *   aparecen en Home.
+ * - Cada vertical BO (slot, slotlive, crash, scratch, virtual) muestra los banners
+ *   con `onCategoryChange('<esa página>')` y los de `openExternalUrl` / `openBrand`
+ *   cuya `customCategory` apunte a esa vertical.
+ * - Las acciones sin vertical asignada (none, openGame, openExternalUrl sin
+ *   categoría) solo aparecen en Home.
  *
  * Al filtrar carruseles/items desactivos, expirados o sin imagen ANTES de renderizar,
  * los índices del DOM y los intervalos de autoplay quedan siempre alineados.
@@ -112,17 +131,18 @@ export function normalizeBanners(
           typeof item.imgUrl === "string" &&
           item.imgUrl.trim() !== "",
         )
-        .map((item, index) => ({
-          ...item,
-          action: parseEventClick(item.eventClick),
-          carouselSection: carousel.section,
-          carouselTitle: carousel.title,
-          _order: (Number(item.orderView) || 0) || (index + 1),
-        }))
-        .filter((slide) =>
-          isHome ||
-          (slide.action.type === "category" && slide.action.target === targetPage),
-        ),
+        .map((item, index) => {
+          const action = parseEventClick(item.eventClick);
+          return {
+            ...item,
+            action,
+            placementPage: resolvePlacementPage(action, item.customCategory),
+            carouselSection: carousel.section,
+            carouselTitle: carousel.title,
+            _order: (Number(item.orderView) || 0) || (index + 1),
+          };
+        })
+        .filter((slide) => isHome || slide.placementPage === targetPage),
     )
     .map((slide) => {
       const seconds = Number(slide.timeInterval);

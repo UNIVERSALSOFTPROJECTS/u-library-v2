@@ -115,6 +115,7 @@
       }
       case "brand": {
         const brand = String(banner.brandName || "").trim();
+        if (!brand) break;
         const view = normalizeBannerPage(banner.customCategory || action.target);
         if (typeof onOpenProviders === "function") {
           onOpenProviders({ code: brand, name: brand }, view || "");

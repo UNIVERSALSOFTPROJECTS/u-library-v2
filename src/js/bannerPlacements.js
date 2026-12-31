@@ -1,5 +1,17 @@
+// Verticales que montan el carrusel BO en los frontends (showVerticalBanners).
+// Sincronizado con ADMIN-MARKETING/src/js/constants.js (bannerVerticals).
+export const BANNER_PLACEMENT_PAGES = Object.freeze([
+  "slot",
+  "slotlive",
+  "crash",
+  "scratch",
+  "virtual",
+]);
+
+export const BANNER_PLACEMENT_SET = new Set(BANNER_PLACEMENT_PAGES);
+
 // Páginas canónicas de los frontends (coinciden con `active_view` en App.svelte).
-// Sincronizado con ADMIN-MARKETING/src/js/constants.js (bannerPages).
+// Sincronizado con ADMIN-MARKETING/src/js/events.js (events).
 export const BANNER_PAGES = Object.freeze([
   { value: "home", label: "Home" },
   { value: "slot", label: "Slot" },

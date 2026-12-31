@@ -226,6 +226,50 @@ test("respeta sección, dispositivo, idioma y ventana de fechas", () => {
   assert.equal(normalizeBanners(null, { page: "home" }).length, 0);
 });
 
+test("parseEventClick reconoce none explícito como acción sin redirección", () => {
+  assert.deepEqual(parseEventClick("none"), {
+    type: "none", target: null, rawTarget: null,
+  });
+});
+
+test("openExternalUrl y openBrand se muestran en Home y en la vertical de customCategory", () => {
+  const response = {
+    data: [carousel({
+      items: [
+        item({ imgUrl: "url-slot.png", eventClick: "openExternalUrl", externalUrl: "https://example.com", customCategory: "slot" }),
+        item({ imgUrl: "url-crash.png", eventClick: "openExternalUrl", externalUrl: "https://example.com", customCategory: "crash" }),
+        item({ imgUrl: "url-home.png", eventClick: "openExternalUrl", externalUrl: "https://example.com", customCategory: "" }),
+        item({ imgUrl: "brand-slot.png", eventClick: "openBrand", brandName: "Endorphina", customCategory: "slot" }),
+        item({ imgUrl: "brand-slotlive.png", eventClick: "openBrand", brandName: "Swintt", customCategory: "slot_live" }),
+        item({ imgUrl: "brand-horses.png", eventClick: "openBrand", brandName: "Test", customCategory: "horses" }),
+        item({ imgUrl: "none.png", eventClick: "none" }),
+        item({ imgUrl: "empty.png", eventClick: "" }),
+      ],
+    })],
+  };
+  const opts = { section: "top_full", device: "Desktop", now: NOW };
+
+  assert.equal(normalizeBanners(response, { ...opts, page: "home" }).length, 8);
+  assert.deepEqual(
+    normalizeBanners(response, { ...opts, page: "slot" }).map((s) => s.imgUrl),
+    ["url-slot.png", "brand-slot.png"],
+  );
+  assert.deepEqual(
+    normalizeBanners(response, { ...opts, page: "slotlive" }).map((s) => s.imgUrl),
+    ["brand-slotlive.png"],
+  );
+  assert.deepEqual(
+    normalizeBanners(response, { ...opts, page: "crash" }).map((s) => s.imgUrl),
+    ["url-crash.png"],
+  );
+  for (const page of ["scratch", "virtual", "horses", "sportbook"]) {
+    assert.deepEqual(
+      normalizeBanners(response, { ...opts, page }).map((s) => s.imgUrl),
+      [],
+    );
+  }
+});
+
 test("buildSlideSrc nunca produce undefined/... y detecta videos", () => {
   assert.equal(buildSlideSrc("Latinsport21/a.png", "https://assets.test/"), "https://assets.test/Latinsport21/a.png");
   assert.equal(buildSlideSrc("/Latinsport21/a.png", "https://assets.test"), "https://assets.test/Latinsport21/a.png");
